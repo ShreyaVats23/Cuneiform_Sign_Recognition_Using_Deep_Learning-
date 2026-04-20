@@ -1,0 +1,31 @@
+flowchart TD
+    A[Start] --> B[Download Dataset]
+
+    B --> C[Run prepare_splits.py]
+    C --> D[Generate Crops and Metadata]
+
+    D --> E[Run filter_dataset.py]
+    E --> F[Reduce Classes]
+
+    F --> G[Run split_grouped.py]
+    G --> H[Train Val Split]
+
+    H --> I[Train Model]
+    I --> J[Model Saved]
+
+    J --> K[Run predict_topk.py]
+    K --> L[Top K Accuracy]
+
+    L --> M[Run build_ngrams.py]
+    M --> N[Context Model Built]
+
+    N --> O[Run rerank_eval.py]
+    O --> P[Compare Results]
+
+    P --> Q{Improvement}
+
+    Q -->|Yes| R[Refine Context]
+    Q -->|No| S[Fix Data or Model]
+
+    R --> T[End]
+    S --> T

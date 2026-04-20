@@ -1,0 +1,29 @@
+flowchart TD
+    A[Raw CSV Files] --> B[prepare_splits.py]
+    B --> C[Crop Images and Metadata]
+
+    C --> D[filter_dataset.py]
+    D --> E[Filtered Dataset 2257 samples 42 classes]
+
+    E --> F[split_grouped.py]
+    F --> G[Train Set]
+    F --> H[Validation Set]
+
+    G --> I[DataLoader]
+    H --> J[DataLoader]
+
+    I --> K[Model Training]
+    J --> L[Validation Loop]
+
+    K --> M[Trained Model Weights]
+    M --> N[predict_topk.py]
+
+    N --> O[Top K Predictions]
+
+    O --> P[build_ngrams.py]
+    P --> Q[Context Probabilities]
+
+    Q --> R[rerank_eval.py]
+    R --> S[Final Predictions]
+
+    S --> T[Metrics Output Accuracy]

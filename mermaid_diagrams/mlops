@@ -1,0 +1,22 @@
+flowchart LR
+    A[Dataset Versioning] --> B[Preprocessing Jobs]
+    B --> C[Dataset Artifacts train and val CSV]
+
+    C --> D[Training Pipeline]
+    D --> E[Model Artifacts pth files]
+
+    E --> F[Evaluation Pipeline]
+    F --> G[Metrics Logging]
+
+    G --> H[Experiment Tracking]
+
+    E --> I[Inference Pipeline]
+    I --> J[Top K Predictions]
+
+    J --> K[Context Engine]
+
+    K --> L[Final Outputs]
+
+    L --> M[Error Analysis]
+    M --> B
+    M --> D
