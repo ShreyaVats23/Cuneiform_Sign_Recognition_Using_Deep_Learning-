@@ -2,7 +2,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from src.data.dataset import CuneiformDataset
-from src.data.transforms import get_transforms
+from src.data.transforms import get_val_transforms
 from src.models.resnet import get_resnet18
 
 DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
@@ -52,12 +52,12 @@ if __name__ == "__main__":
 
     dataset = CuneiformDataset(
         csv_file="data/interim/val_grouped.csv",
-        transform=get_transforms(),
+        transform=get_val_transforms(),
         label_to_idx=label_to_idx
     )
 
     model = get_resnet18(num_classes=len(label_to_idx))
-    model.load_state_dict(torch.load("models/resnet18_grouped_epoch10.pth", map_location=DEVICE))
+    model.load_state_dict(torch.load("models/resnet18_best.pth", map_location=DEVICE))
     model.to(DEVICE)
 
     results = get_topk_predictions(model, dataset, k=5)
