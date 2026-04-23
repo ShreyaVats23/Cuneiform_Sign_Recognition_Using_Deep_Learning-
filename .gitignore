@@ -3,3 +3,4 @@ venv/
 /__pycache__/
 __pycache__/
 cuneiform-sign-detection-dataset/
+sign_crops/
