@@ -15,7 +15,7 @@ Cuneiform is one of the earliest writing systems in human history. This project 
 
 ## Results
 
-Top-1:    0.5794
+Top-1:    0.6794
 Top-3:    0.7732  
 Top-5:    0.8422
 Reranked: 0.5832 (+0.0038)
