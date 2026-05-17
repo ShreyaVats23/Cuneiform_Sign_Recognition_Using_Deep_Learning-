@@ -180,3 +180,196 @@ The high visual weight reflects that the language model is sparse (599 unique co
 ## Dataset
 
 Images sourced from the [CDLI (Cuneiform Digital Library Initiative)](https://cdli.earth). Bounding box annotations from the cuneiform sign detection dataset.
+
+
+
+
+
+-------------------------------------------------------------
+# **Cuneiform Sign Recognition Using Deep Learning**
+
+## **Project Overview**
+
+This project focuses on the automatic recognition of **cuneiform signs** using deep learning techniques. The system explores how different imaging conditions (**ColorA and SketchB**) affect classification performance and further improves predictions using **contextual modeling (Bigram and Trigram language models)**.
+
+The core model used is **ResNet-18**, trained on the **Lewenstein 2026 dataset**, with evaluation based on **Top-K accuracy metrics (Top-1, Top-3, Top-5)**. Additional analysis includes **confusion pairs** and **Grad-CAM visualizations** to understand model behavior.
+
+---
+
+## **Key Features**
+
+* Deep learning-based sign classification using **ResNet-18**
+* Comparison of **ColorA vs SketchB imaging conditions**
+* **Top-K evaluation metrics** (Top-1, Top-3, Top-5)
+* **Confusion analysis** of visually similar signs (e.g., DUMU ↔ I)
+* **Grad-CAM visualization** for model interpretability
+* **Contextual reranking** using Bigram and Trigram models
+* **Beam Search decoding** for improved sequence prediction
+
+---
+
+## **Project Structure**
+
+```
+CUNEIFORM/
+│
+├── data/
+│   ├── raw/                # Original dataset
+│   ├── interim/            # Intermediate processed data
+│   ├── processed/          # Final dataset used for training
+│
+├── models/                 # Saved trained models (.pth files)
+│   ├── resnet18_best_colora.pth
+│   ├── resnet18_best_sketchb.pth
+│   ├── resnet18_epoch*.pth
+│   ├── resnet18_grouped_epoch*.pth
+│
+├── sign_crops/             # Cropped sign images
+│
+├── src/
+│   ├── context/            # Contextual modeling (N-grams)
+│   │   ├── build_ngrams.py
+│   │   ├── build_trigrams.py
+│   │   ├── beam_search.py
+│   │   ├── rerank.py
+│   │   ├── rerank_eval.py
+│   │
+│   ├── data/               # Data processing utilities
+│   │   ├── dataset.py
+│   │   ├── transforms.py
+│   │   ├── filter_dataset.py
+│   │   ├── split.py
+│   │   ├── split_grouped.py
+│   │   ├── prepare_splits.py
+│   │   ├── prepare_splits_lewenstein.py
+│   │   ├── filter_and_split_lewenstein.py
+│   │   ├── download_cdli_images.py
+│   │
+│   ├── evaluation/         # Evaluation and analysis
+│   │   ├── predict_topk.py
+│   │   ├── confusion.py
+│   │   ├── eval_condition.py
+│   │   ├── gradcam.py
+│   │
+│   ├── models/             # Model architecture
+│   │   ├── resnet.py
+│   │
+│   ├── scripts/            # Training scripts
+│   │   ├── train.py
+│   │   ├── finetune.py
+│
+├── charts/ (or root images)
+│   ├── chart1_topk_comparison.png
+│   ├── chart2_training_curves.png
+│   ├── chart3_confused_pairs.png
+│   ├── chart4_model_gap.png
+│   ├── chart5_dataset_table.png
+│   ├── chart6_results_table.png
+│   ├── gradcam_correct.png
+│   ├── gradcam_incorrect.png
+│
+├── cuneiform_results_charts.ipynb   # Visualization notebook
+├── cuneiform_results_charts.py      # Script to generate charts
+│
+├── requirements.txt
+├── README.md
+```
+
+---
+
+## **Methodology**
+
+1. **Data Preparation**
+
+   * Dataset filtered to remove low-sample classes
+   * Images resized to **224×224**
+   * Normalization using ImageNet statistics
+   * Train-validation split (80–20)
+
+2. **Model Training**
+
+   * Pretrained **ResNet-18**
+   * Fine-tuning after initial epochs
+   * Separate training for **ColorA and SketchB**
+
+3. **Evaluation**
+
+   * Top-1, Top-3, Top-5 accuracy
+   * Confusion matrix analysis
+   * Training curve visualization
+
+4. **Contextual Modeling**
+
+   * Bigram and Trigram probability estimation
+   * Beam search decoding
+   * Reranking predictions
+
+---
+
+## **Results Summary**
+
+* **SketchB outperforms ColorA consistently**
+* Significant improvement over earlier CDLI experiments
+* Most confused signs: **DUMU ↔ I**
+* Contextual reranking provides limited improvement
+
+---
+
+## **How to Run**
+
+### **1. Install Dependencies**
+
+```bash
+pip3 install -r requirements.txt
+```
+
+### **2. Train Model**
+
+```bash
+python3 src/scripts/train.py
+```
+
+### **3. Fine-tune Model**
+
+```bash
+python3 src/scripts/finetune.py
+```
+
+### **4. Evaluate Model**
+
+```bash
+python3 -m src.evaluation.predict_topk
+```
+### 5. Generate Grad-CAM
+python3 -m src.evaluation.gradcam
+
+### 6. Build Context Models
+python3 -m src.context.build_ngrams
+python3 -m src.context.build_trigrams
+
+### 7. Reranking
+python3 -m src.context.rerank
+python3 -m src.context.rerank_eval
+---
+
+## **Technologies Used**
+
+* Python
+* PyTorch
+* NumPy, Pandas
+* Matplotlib
+* OpenCV
+* MPS (Mac GPU acceleration)
+
+---
+
+## **Conclusion**
+
+This project demonstrates that **image representation significantly impacts cuneiform recognition performance**, with SketchB providing better results. The integration of **deep learning and contextual modeling** offers a strong foundation for future improvements in digital epigraphy.
+
+---
+
+If you want, I can next:
+
+* Make this into **GitHub-ready polished version with badges**
+* Or write a **very short README (1-page version for submission)**

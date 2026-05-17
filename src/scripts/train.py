@@ -1,11 +1,3 @@
-"""
-train.py — trains ResNet-18 on either ColorA or SketchB condition.
-
-Usage:
-    python3 -m src.scripts.train --condition colora
-    python3 -m src.scripts.train --condition sketchb
-"""
-
 import os
 import argparse
 import torch

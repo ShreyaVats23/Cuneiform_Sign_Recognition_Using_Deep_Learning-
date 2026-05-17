@@ -86,7 +86,3 @@ if __name__ == "__main__":
     print(f"Recovered by reranking:    {recovered}")
     if top5_not_top1:
         print(f"Recovery rate:             {recovered / len(top5_not_top1):.2%}")
-
-    # --- confusion analysis ---
-    print()
-    top_confused_pairs(results, reranked, idx_to_label, n=10)

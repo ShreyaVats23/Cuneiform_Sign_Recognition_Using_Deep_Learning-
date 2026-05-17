@@ -1,26 +1,6 @@
 import math
 
 def beam_search_sequence(results, bigram_probs, trigram_probs=None, beam_width=3, context_weight=0.1):
-    """
-    Beam search over a sequence of sign predictions.
-
-    For each position, scores each candidate using:
-      1. Trigram context  P(curr | prev2, prev1)  — if available
-      2. Bigram fallback  P(curr | prev1)          — if trigram not seen
-      3. Uniform fallback 1e-6                     — if neither seen
-
-    Final score = log(visual_prob) * 3 + log(language_prob) * context_weight
-
-    Args:
-        results:         list of top-k prediction dicts from get_topk_predictions()
-        bigram_probs:    dict of bigram language model probabilities
-        trigram_probs:   dict of trigram language model probabilities (optional)
-        beam_width:      number of beams to maintain at each step
-        context_weight:  weight applied to log(language_prob).
-                         0.1 = weak context influence (default, safe)
-                         0.3 = moderate context influence
-                         0.5 = strong context influence
-    """
     results = sorted(results, key=lambda x: (x["group_id"], x["ann_idx"]))
 
     sequences = []

@@ -4,9 +4,9 @@ gradcam.py — Grad-CAM visualisation for the cuneiform ResNet classifier.
 Usage (run from project root):
     python3 -m src.evaluation.gradcam
 
-Produces a saved figure: gradcam_examples.png
-Shows 8 sign crops side-by-side with their Grad-CAM heatmaps,
-split into correct and incorrect predictions.
+Produces two saved figures:
+    gradcam_correct.png   — correctly classified examples
+    gradcam_incorrect.png — misclassified examples
 """
 
 import torch
@@ -33,8 +33,8 @@ class GradCAM:
     """
 
     def __init__(self, model):
-        self.model      = model
-        self.gradients  = None
+        self.model       = model
+        self.gradients   = None
         self.activations = None
 
         # Hook into the last conv block
@@ -96,13 +96,83 @@ def overlay_heatmap(rgb, cam, alpha=0.45):
 
 
 # ---------------------------------------------------------------------------
+# Figure builder
+# ---------------------------------------------------------------------------
+
+def _save_panel(examples, idx_to_label, val_dataset, grad_cam, is_correct, out_path):
+    """
+    Build and save a single panel figure for either correct or incorrect examples.
+
+    Parameters
+    ----------
+    examples    : list of (dataset_idx, true_idx, pred_idx, img_path)
+    is_correct  : bool — controls colours and labels
+    out_path    : file path for the saved PNG
+    """
+    n = len(examples)
+    border_col = "#2ecc71" if is_correct else "#e74c3c"
+    section_title = "Correct Predictions" if is_correct else "Incorrect Predictions"
+    result_str    = "✓ Correct"            if is_correct else "✗ Wrong"
+
+    fig = plt.figure(figsize=(4 * n, 5))
+    gs  = gridspec.GridSpec(2, n, hspace=0.4, wspace=0.15)
+
+    for col, (idx, true_idx, pred_idx, img_path) in enumerate(examples):
+        image_tensor, _ = val_dataset[idx]
+        inp = image_tensor.unsqueeze(0).to(DEVICE)
+
+        # Re-run with grad enabled for Grad-CAM
+        inp_grad = inp.clone().requires_grad_(True)
+        cam = grad_cam.generate(inp_grad, pred_idx)
+
+        rgb     = load_rgb(img_path)
+        overlay = overlay_heatmap(rgb, cam)
+
+        true_name = idx_to_label.get(true_idx, str(true_idx))
+        pred_name = idx_to_label.get(pred_idx, str(pred_idx))
+
+        # Original crop
+        ax_orig = fig.add_subplot(gs[0, col])
+        ax_orig.imshow(rgb)
+        ax_orig.set_title(
+            f"True: {true_name}\nPred: {pred_name}",
+            fontsize=8, color=border_col, fontweight="bold",
+        )
+        ax_orig.axis("off")
+        for spine in ax_orig.spines.values():
+            spine.set_edgecolor(border_col)
+            spine.set_linewidth(2)
+
+        # Grad-CAM overlay
+        ax_cam = fig.add_subplot(gs[1, col])
+        ax_cam.imshow(overlay)
+        ax_cam.set_title(result_str, fontsize=8, color=border_col)
+        ax_cam.axis("off")
+
+    fig.suptitle(
+        f"Grad-CAM Visual Explanations — {section_title}",
+        fontsize=13, fontweight="bold", y=1.04,
+        color=border_col,
+    )
+
+    plt.savefig(out_path, bbox_inches="tight", dpi=130)
+    print(f"Saved: {out_path}")
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
-def generate_gradcam_figure(n_correct=4, n_incorrect=4, out_path="gradcam_examples.png"):
+def generate_gradcam_figure(
+    n_correct=4,
+    n_incorrect=4,
+    out_correct="gradcam_correct.png",
+    out_incorrect="gradcam_incorrect.png",
+):
     """
     Pick n_correct correctly classified and n_incorrect misclassified examples
-    from the val set, generate Grad-CAM heatmaps, and save a figure.
+    from the val set, generate Grad-CAM heatmaps, and save two separate figures.
     """
     # --- dataset & model ---
     train_probe  = CuneiformDataset("data/interim/train_grouped.csv", transform=None)
@@ -136,7 +206,7 @@ def generate_gradcam_figure(n_correct=4, n_incorrect=4, out_path="gradcam_exampl
         inp = image_tensor.unsqueeze(0).to(DEVICE)
 
         with torch.no_grad():
-            logits = model(inp)
+            logits   = model(inp)
             pred_idx = logits.argmax(dim=1).item()
 
         is_correct = (pred_idx == label_idx)
@@ -146,76 +216,21 @@ def generate_gradcam_figure(n_correct=4, n_incorrect=4, out_path="gradcam_exampl
         elif not is_correct and len(incorrect_examples) < n_incorrect:
             incorrect_examples.append((idx, label_idx, pred_idx, row["image_path"]))
 
-    # --- build figure ---
-    examples = correct_examples + incorrect_examples
-    n_total  = len(examples)
-
-    fig = plt.figure(figsize=(4 * n_total, 5))
-    gs  = gridspec.GridSpec(2, n_total, hspace=0.4, wspace=0.15)
-
-    for col, (idx, true_idx, pred_idx, img_path) in enumerate(examples):
-        image_tensor, _ = val_dataset[idx]
-        inp = image_tensor.unsqueeze(0).to(DEVICE)
-        inp.requires_grad_(False)
-
-        # Re-run with grad enabled for Grad-CAM
-        inp_grad = inp.clone().requires_grad_(True)
-        cam = grad_cam.generate(inp_grad, pred_idx)
-
-        rgb     = load_rgb(img_path)
-        overlay = overlay_heatmap(rgb, cam)
-
-        true_name = idx_to_label.get(true_idx, str(true_idx))
-        pred_name = idx_to_label.get(pred_idx, str(pred_idx))
-        is_correct = (true_idx == pred_idx)
-        border_col = "#2ecc71" if is_correct else "#e74c3c"
-        result_str = "✓ Correct" if is_correct else "✗ Wrong"
-
-        # Original crop
-        ax_orig = fig.add_subplot(gs[0, col])
-        ax_orig.imshow(rgb)
-        ax_orig.set_title(
-            f"True: {true_name}\nPred: {pred_name}",
-            fontsize=8, color=border_col, fontweight="bold"
-        )
-        ax_orig.axis("off")
-        for spine in ax_orig.spines.values():
-            spine.set_edgecolor(border_col)
-            spine.set_linewidth(2)
-
-        # Grad-CAM overlay
-        ax_cam = fig.add_subplot(gs[1, col])
-        ax_cam.imshow(overlay)
-        ax_cam.set_title(result_str, fontsize=8, color=border_col)
-        ax_cam.axis("off")
-
-    # Section labels
-    fig.text(
-        (n_correct / 2) / n_total, 1.02,
-        "Correct Predictions",
-        ha="center", va="bottom", fontsize=11, color="#2ecc71", fontweight="bold",
-        transform=fig.transFigure,
+    # --- save two separate figures ---
+    _save_panel(
+        correct_examples, idx_to_label, val_dataset, grad_cam,
+        is_correct=True, out_path=out_correct,
     )
-    fig.text(
-        (n_correct + n_incorrect / 2) / n_total, 1.02,
-        "Incorrect Predictions",
-        ha="center", va="bottom", fontsize=11, color="#e74c3c", fontweight="bold",
-        transform=fig.transFigure,
+    _save_panel(
+        incorrect_examples, idx_to_label, val_dataset, grad_cam,
+        is_correct=False, out_path=out_incorrect,
     )
-
-    fig.suptitle(
-        "Grad-CAM Visual Explanations — What the Model Attends To",
-        fontsize=13, fontweight="bold", y=1.06,
-    )
-
-    plt.savefig(out_path, bbox_inches="tight", dpi=130)
-    print(f"Saved: {out_path}")
-    plt.show()
 
 
 if __name__ == "__main__":
     generate_gradcam_figure(
         n_correct=4,
         n_incorrect=4,
-        out_path="gradcam_examples.png",
+        out_correct="gradcam_correct.png",
+        out_incorrect="gradcam_incorrect.png",
     )
